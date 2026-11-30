@@ -2,8 +2,8 @@
   "name": "shweather",
   "version": "0.0.0",
   "scripts": {
-    "build": "webpack",
-    "buildW": "webpack --watch"
+    "build": "webpack --mode production",
+    "buildW": "webpack --mode development --watch"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

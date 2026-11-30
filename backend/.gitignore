@@ -4,3 +4,4 @@ src/config/config.env
 build/bundle.js.map
 .env
 backups/
+public/build/

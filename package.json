@@ -1,0 +1,19 @@
+{
+  "name": "shweather",
+  "private": true,
+  "description": "Builds the frontend and backend together, from the repo root (used by Heroku)",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "build": "npm run build:frontend && npm run build:backend",
+    "build:frontend": "npm ci --prefix frontend --include=dev && npm run build --prefix frontend",
+    "build:backend": "npm ci --prefix backend --include=dev && npm run build --prefix backend",
+    "heroku-postbuild": "npm run build && npm prune --omit=dev --prefix backend && rm -rf frontend/node_modules",
+    "start": "node backend/dist/server.js"
+  },
+  "cacheDirectories": [
+    "frontend/node_modules",
+    "backend/node_modules"
+  ]
+}

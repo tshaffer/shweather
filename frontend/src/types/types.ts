@@ -1,5 +1,5 @@
 import { DailyForecastDay, ForecastHour, GoogleGeometry } from "./googleWeatherTypes";
-import { WbSunny as SunnyIcon } from "@mui/icons-material";
+import SunnyIcon from "@mui/icons-material/WbSunny";
 
 export type ForecastView = 'daily' | 'hourly';
 

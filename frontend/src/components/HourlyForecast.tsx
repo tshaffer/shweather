@@ -4,7 +4,7 @@ import dayjs from 'dayjs';
 import { fmtPct, fmtTempF, toMph } from '../utilities';
 import WaterDropOutlinedIcon from "@mui/icons-material/WaterDropOutlined";
 import AirIcon from "@mui/icons-material/Air";
-import { WbSunny as SunnyIcon } from "@mui/icons-material";
+import SunnyIcon from "@mui/icons-material/WbSunny";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 

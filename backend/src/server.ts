@@ -1,6 +1,7 @@
 // backend/src/server.ts
 import 'dotenv/config';
 import express, { NextFunction, Request, Response } from 'express';
+import compression from 'compression';
 import path from 'path';
 import fs from 'fs';
 import { Server } from 'http';
@@ -13,6 +14,8 @@ async function main() {
   const app = express();
   // Heroku's router sits in front of the app; trust it so req.ip is the client's address.
   app.set('trust proxy', 1);
+  // gzip responses: the frontend bundle shrinks ~4x and forecast JSON ~10x.
+  app.use(compression());
   // No CORS: the frontend is served from this same origin, so other sites'
   // pages can't read the API's responses.
   app.use(express.json({ limit: '1mb' }));
