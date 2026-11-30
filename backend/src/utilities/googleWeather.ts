@@ -55,35 +55,79 @@ async function weatherGet<T>(url: string, params: Record<string, string | number
  * Fetch up to `days` of daily forecasts (max 10).
  * Handles pagination via pageSize + nextPageToken.
  */
-export async function getDayForecasts(
-  lat: number,
-  lng: number,
-  days = 10,
-  pageSize = 5
-): Promise<ForecastDay[]> {
-  let out: ForecastDay[] = [];
-  let pageToken: string | undefined;
-  let timeZoneId: string | undefined;
+// Forecasts change slowly, so keep each location's result for a while.
+// Coordinates are rounded to 3 decimals (~100 m) so the same place hits the cache.
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const CACHE_MAX_ENTRIES = 500;
+const cache = new Map<string, { expiresAt: number; value: Promise<unknown> }>();
 
-  do {
-    const params: Record<string, string | number> = {
-      "location.latitude": lat,
-      "location.longitude": lng,
-      days,
-      pageSize,
-    };
-    if (pageToken) params.pageToken = pageToken;
+/**
+ * Return the cached result for `key`, or run `load` and cache its promise.
+ * Caching the promise also lets concurrent requests share one Google fetch.
+ * Failures are not cached.
+ */
+function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const now = Date.now();
+  const hit = cache.get(key);
+  if (hit && hit.expiresAt > now) return hit.value as Promise<T>;
 
-    const data = await weatherGet<ForecastDaysResponse>(DAILY_FORECAST_BASE, params);
-    out = out.concat(data.forecastDays ?? []);
-    timeZoneId ??= data.timeZone?.id;
-    pageToken = data.nextPageToken;
-  } while (pageToken && out.length < days);
+  const value = load();
+  cache.delete(key);
+  cache.set(key, { expiresAt: now + CACHE_TTL_MS, value });
+  value.catch(() => cache.delete(key));
+
+  // Map keeps insertion order, so the first keys are the oldest.
+  while (cache.size > CACHE_MAX_ENTRIES) {
+    cache.delete(cache.keys().next().value as string);
+  }
+  return value;
+}
+
+function locationKey(lat: number, lng: number): string {
+  return `${lat.toFixed(3)},${lng.toFixed(3)}`;
+}
+
+export interface DayForecasts {
+  days: ForecastDay[];
+  /** IANA time zone of the location, e.g. "America/Los_Angeles". */
+  timeZoneId?: string;
+}
+
+/**
+ * Fetch up to `days` (max 10) of daily forecasts, starting today at the location.
+ */
+export async function getDayForecasts(lat: number, lng: number, days = 10): Promise<DayForecasts> {
+  const all = await cached(`days:${locationKey(lat, lng)}`, async () => {
+    let out: ForecastDay[] = [];
+    let pageToken: string | undefined;
+    let timeZoneId: string | undefined;
+
+    do {
+      const params: Record<string, string | number> = {
+        "location.latitude": lat,
+        "location.longitude": lng,
+        days: 10,
+        pageSize: 10, // Google's maximum: one call for all 10 days
+      };
+      if (pageToken) params.pageToken = pageToken;
+
+      const data = await weatherGet<ForecastDaysResponse>(DAILY_FORECAST_BASE, params);
+      out = out.concat(data.forecastDays ?? []);
+      timeZoneId ??= data.timeZone?.id;
+      pageToken = data.nextPageToken;
+    } while (pageToken && out.length < 10);
+
+    return { days: out, timeZoneId };
+  });
 
   // Google's forecast "day" runs 7 AM to 7 AM local time, so before 7 AM the
   // first entry is yesterday. Drop any day that is already over at the location.
-  const today = todayAt(timeZoneId);
-  return out.filter((d) => dateKey(d.displayDate) >= today).slice(0, days);
+  // Done on every read, so a cached result stays correct across midnight.
+  const today = todayAt(all.timeZoneId);
+  return {
+    days: all.days.filter((d) => dateKey(d.displayDate) >= today).slice(0, days),
+    timeZoneId: all.timeZoneId,
+  };
 }
 
 // "YYYY-MM-DD" for a forecast displayDate, so dates compare as strings.
@@ -102,28 +146,34 @@ function todayAt(timeZoneId?: string): string {
   }).format(new Date());
 }
 
-export async function getHourForecasts(
-  lat: number,
-  lng: number,
-  hours = 72,
-  pageSize = 5
-): Promise<ForecastHour[]> {
-  let out: ForecastHour[] = [];
-  let pageToken: string | undefined;
+/**
+ * Fetch up to `hours` (max 72 here) of hourly forecasts, starting with the current hour.
+ */
+export async function getHourForecasts(lat: number, lng: number, hours = 72): Promise<ForecastHour[]> {
+  const all = await cached(`hours:${locationKey(lat, lng)}`, async () => {
+    let out: ForecastHour[] = [];
+    let pageToken: string | undefined;
 
-  do {
-    const params: Record<string, string | number> = {
-      "location.latitude": lat,
-      "location.longitude": lng,
-      hours,
-      pageSize,
-    };
-    if (pageToken) params.pageToken = pageToken;
+    do {
+      const params: Record<string, string | number> = {
+        "location.latitude": lat,
+        "location.longitude": lng,
+        hours: 72,
+        pageSize: 24, // Google's maximum: three calls for 72 hours
+      };
+      if (pageToken) params.pageToken = pageToken;
 
-    const data = await weatherGet<ForecastHoursResponse>(HOURLY_FORECAST_BASE, params);
-    out = out.concat(data.forecastHours ?? []);
-    pageToken = data.nextPageToken;
-  } while (pageToken && out.length < hours);
+      const data = await weatherGet<ForecastHoursResponse>(HOURLY_FORECAST_BASE, params);
+      out = out.concat(data.forecastHours ?? []);
+      pageToken = data.nextPageToken;
+    } while (pageToken && out.length < 72);
 
-  return out.slice(0, hours);
+    return out;
+  });
+
+  // A cached result can be up to CACHE_TTL_MS old; drop hours that have ended.
+  const now = Date.now();
+  return all
+    .filter((h) => !h.interval?.endTime || Date.parse(h.interval.endTime) > now)
+    .slice(0, hours);
 }

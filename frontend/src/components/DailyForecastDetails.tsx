@@ -8,7 +8,9 @@ import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 
 import { DailyForecastDay, DailyForecastDetailsColumnWidths, fmtPct } from "../types";
 import { Stack, Typography } from '@mui/material';
+import { useSelector } from 'react-redux';
 import { formatTimeOfDayFromISO } from '../utilities';
+import { selectDailyTimeZone } from '../redux';
 
 type IconSize = 'inherit' | 'small' | 'medium' | 'large';
 
@@ -85,6 +87,9 @@ export default function DailyForecastDetails({
     sunset: columnWidths.sunset,
   };
 
+  // Sunrise/sunset are UTC timestamps; show them in the location's own time zone.
+  const timeZone = useSelector(selectDailyTimeZone);
+
   const relativeHumidity: string = dailyForecastDay.daytimeForecast?.relativeHumidity !== undefined
     ? fmtPct(dailyForecastDay.daytimeForecast.relativeHumidity)
     : '—';
@@ -94,11 +99,11 @@ export default function DailyForecastDetails({
     : '—';
 
   const sunrise: string = dailyForecastDay.sunEvents?.sunriseTime !== undefined
-    ? `${formatTimeOfDayFromISO(dailyForecastDay.sunEvents.sunriseTime)}`
+    ? `${formatTimeOfDayFromISO(dailyForecastDay.sunEvents.sunriseTime, timeZone)}`
     : '—';
 
   const sunset: string = dailyForecastDay.sunEvents?.sunsetTime !== undefined
-    ? `${formatTimeOfDayFromISO(dailyForecastDay.sunEvents.sunsetTime)}`
+    ? `${formatTimeOfDayFromISO(dailyForecastDay.sunEvents.sunsetTime, timeZone)}`
     : '—';
 
   return (

@@ -24,7 +24,18 @@ export const fmtPct = (n?: number) => (typeof n === "number" ? `${n}%` : "—");
 export const toMph = (kph?: number) =>
   typeof kph === "number" ? Math.round(kph * 0.621371) : undefined;
 
-export function formatTimeOfDayFromISO(isoString: string): string {
-  return dayjs(isoString).format("h:mm a");
+/**
+ * Format an ISO timestamp as e.g. "7:05 am" in the given IANA time zone
+ * (the forecast location's), falling back to the browser's zone.
+ */
+export function formatTimeOfDayFromISO(isoString: string, timeZone?: string): string {
+  try {
+    return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone })
+      .format(new Date(isoString))
+      .toLowerCase();
+  } catch {
+    // Unknown time zone id: fall back to the browser's zone.
+    return dayjs(isoString).format("h:mm a");
+  }
 }
 

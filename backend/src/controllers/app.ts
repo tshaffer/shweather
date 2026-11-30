@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 
 import { version } from '../version';
 import { getDayForecasts, getHourForecasts } from '../utilities';
-import { ForecastDay, ForecastHour } from 'googleInterfaces';
+import { ForecastHour } from 'googleInterfaces';
 
 export const getVersion = (request: Request, response: Response, next: any) => {
   const data: any = {
@@ -17,11 +17,12 @@ export const getDailyForecast = async (request: Request, response: Response, nex
   const googleLocation = JSON.parse(location) as { lat: number; lng: number };
   console.log('Parsed location:', googleLocation);
 
-  const days: ForecastDay[] = await getDayForecasts(googleLocation.lat, googleLocation.lng, 10);
-  console.log('Forecast days:', days);
+  const { days, timeZoneId } = await getDayForecasts(googleLocation.lat, googleLocation.lng, 10);
 
+  // timeZone lets clients show sunrise/sunset in the location's local time.
   return response.json({
     days,
+    timeZone: timeZoneId,
   });
 }
 
@@ -32,7 +33,6 @@ export const getHourlyForecast = async (request: Request, response: Response, ne
   console.log('Parsed location:', googleLocation);
 
   const hours: ForecastHour[] = await getHourForecasts(googleLocation.lat, googleLocation.lng, 72);
-  console.log('Forecast hours:', hours);
 
   return response.json({
     hours,

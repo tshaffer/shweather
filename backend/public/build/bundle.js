@@ -481087,7 +481087,9 @@ var ArrowUpward_1 = __importDefault(__webpack_require__(/*! @mui/icons-material/
 var ArrowDownward_1 = __importDefault(__webpack_require__(/*! @mui/icons-material/ArrowDownward */ "./node_modules/@mui/icons-material/ArrowDownward.js"));
 var types_1 = __webpack_require__(/*! ../types */ "./src/types/index.ts");
 var material_2 = __webpack_require__(/*! @mui/material */ "./node_modules/@mui/material/index.js");
+var react_redux_1 = __webpack_require__(/*! react-redux */ "./node_modules/react-redux/dist/cjs/index.js");
 var utilities_1 = __webpack_require__(/*! ../utilities */ "./src/utilities/index.ts");
+var redux_1 = __webpack_require__(/*! ../redux */ "./src/redux/index.ts");
 /** Sunrise: sun with up arrow centered above the horizon */
 var SunriseIcon = function (_a) {
     var _b = _a.fontSize, fontSize = _b === void 0 ? 'small' : _b, _c = _a.color, color = _c === void 0 ? 'inherit' : _c;
@@ -481128,6 +481130,8 @@ function DailyForecastDetails(_a) {
         sunrise: columnWidths.sunrise,
         sunset: columnWidths.sunset,
     };
+    // Sunrise/sunset are UTC timestamps; show them in the location's own time zone.
+    var timeZone = (0, react_redux_1.useSelector)(redux_1.selectDailyTimeZone);
     var relativeHumidity = ((_b = dailyForecastDay.daytimeForecast) === null || _b === void 0 ? void 0 : _b.relativeHumidity) !== undefined
         ? (0, types_1.fmtPct)(dailyForecastDay.daytimeForecast.relativeHumidity)
         : '—';
@@ -481135,10 +481139,10 @@ function DailyForecastDetails(_a) {
         ? "".concat(dailyForecastDay.daytimeForecast.uvIndex, " of 11")
         : '—';
     var sunrise = ((_d = dailyForecastDay.sunEvents) === null || _d === void 0 ? void 0 : _d.sunriseTime) !== undefined
-        ? "".concat((0, utilities_1.formatTimeOfDayFromISO)(dailyForecastDay.sunEvents.sunriseTime))
+        ? "".concat((0, utilities_1.formatTimeOfDayFromISO)(dailyForecastDay.sunEvents.sunriseTime, timeZone))
         : '—';
     var sunset = ((_e = dailyForecastDay.sunEvents) === null || _e === void 0 ? void 0 : _e.sunsetTime) !== undefined
-        ? "".concat((0, utilities_1.formatTimeOfDayFromISO)(dailyForecastDay.sunEvents.sunsetTime))
+        ? "".concat((0, utilities_1.formatTimeOfDayFromISO)(dailyForecastDay.sunEvents.sunsetTime, timeZone))
         : '—';
     return ((0, jsx_runtime_1.jsxs)(material_2.Stack, { direction: "row", alignItems: "center", spacing: 1, sx: { flexWrap: "nowrap", ml: 1, whiteSpace: "nowrap" }, children: [(0, jsx_runtime_1.jsxs)(material_2.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.humidity, flexShrink: 0 }, children: [(0, jsx_runtime_1.jsx)(Opacity_1.default, { fontSize: "small" }), (0, jsx_runtime_1.jsxs)(material_2.Typography, { variant: "body2", children: ["Humidity ", relativeHumidity] })] }), (0, jsx_runtime_1.jsxs)(material_2.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.uvIndex, flexShrink: 0 }, children: [(0, jsx_runtime_1.jsx)(WbSunny_1.default, { fontSize: "small" }), (0, jsx_runtime_1.jsxs)(material_2.Typography, { variant: "body2", children: ["UV Index ", uvIndex] })] }), (0, jsx_runtime_1.jsxs)(material_2.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.sunrise, flexShrink: 0 }, children: [(0, jsx_runtime_1.jsx)(exports.SunriseIcon, {}), (0, jsx_runtime_1.jsxs)(material_2.Typography, { variant: "body2", children: ["Sunrise ", sunrise] })] }), (0, jsx_runtime_1.jsxs)(material_2.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.sunset, flexShrink: 0 }, children: [(0, jsx_runtime_1.jsx)(exports.SunsetIcon, {}), (0, jsx_runtime_1.jsxs)(material_2.Typography, { variant: "body2", children: ["Sunset ", sunset] })] })] }));
 }
@@ -481769,7 +481773,7 @@ __exportStar(__webpack_require__(/*! ./shweatherSlice */ "./src/redux/shweatherS
 "use strict";
 
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.selectIsLoadingForecast = exports.selectIsLoadingHourly = exports.selectIsLoadingDaily = exports.selectLastLocation = exports.selectRecentLocations = exports.selectHourlyForecasts = exports.selectDailyForecasts = exports.selectForecastView = exports.selectShweatherState = void 0;
+exports.selectIsLoadingForecast = exports.selectIsLoadingHourly = exports.selectIsLoadingDaily = exports.selectLastLocation = exports.selectRecentLocations = exports.selectHourlyForecasts = exports.selectDailyTimeZone = exports.selectDailyForecasts = exports.selectForecastView = exports.selectShweatherState = void 0;
 // Base state selectors
 var selectShweatherState = function (state) { return state.shweather; };
 exports.selectShweatherState = selectShweatherState;
@@ -481778,6 +481782,8 @@ var selectForecastView = function (state) { return state.shweather.forecastView 
 exports.selectForecastView = selectForecastView;
 var selectDailyForecasts = function (state) { return (state.shweather).dailyForecasts; };
 exports.selectDailyForecasts = selectDailyForecasts;
+var selectDailyTimeZone = function (state) { return state.shweather.dailyTimeZone; };
+exports.selectDailyTimeZone = selectDailyTimeZone;
 var selectHourlyForecasts = function (state) { return (state.shweather).hourlyForecasts; };
 exports.selectHourlyForecasts = selectHourlyForecasts;
 var selectRecentLocations = function (state) { return state.shweather.recentLocations; };
@@ -481874,7 +481880,7 @@ exports.fetchDailyForecast = (0, toolkit_1.createAsyncThunk)('forecast/fetchDail
                 })];
             case 1:
                 response = _c.sent();
-                return [2 /*return*/, { days: response.data.days }];
+                return [2 /*return*/, { days: response.data.days, timeZone: response.data.timeZone }];
         }
     });
 }); });
@@ -481892,14 +481898,6 @@ exports.fetchHourlyForecast = (0, toolkit_1.createAsyncThunk)('forecast/fetchHou
         }
     });
 }); });
-function isBeforeToday(displayDate) {
-    // Build a local Date for the forecast day
-    var forecastDate = new Date(displayDate.year, displayDate.month - 1, displayDate.day);
-    // Today's local midnight
-    var todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    return forecastDate < todayStart;
-}
 var shweatherSlice = (0, toolkit_1.createSlice)({
     name: 'shweather',
     initialState: initialState,
@@ -481916,26 +481914,37 @@ var shweatherSlice = (0, toolkit_1.createSlice)({
     },
     extraReducers: function (builder) {
         builder
-            .addCase(exports.fetchDailyForecast.pending, function (state) {
+            .addCase(exports.fetchDailyForecast.pending, function (state, action) {
             state.isLoadingDaily = true;
+            state.latestDailyRequestId = action.meta.requestId;
         })
             .addCase(exports.fetchDailyForecast.fulfilled, function (state, action) {
+            if (action.meta.requestId !== state.latestDailyRequestId)
+                return; // stale
             state.isLoadingDaily = false;
-            var days = action.payload.days; // keep your current assignment
+            var _a = action.payload, days = _a.days, timeZone = _a.timeZone;
             state.dailyForecasts = days;
+            state.dailyTimeZone = timeZone;
         })
-            .addCase(exports.fetchDailyForecast.rejected, function (state) {
+            .addCase(exports.fetchDailyForecast.rejected, function (state, action) {
+            if (action.meta.requestId !== state.latestDailyRequestId)
+                return; // stale
             state.isLoadingDaily = false;
         })
-            .addCase(exports.fetchHourlyForecast.pending, function (state) {
+            .addCase(exports.fetchHourlyForecast.pending, function (state, action) {
             state.isLoadingHourly = true;
+            state.latestHourlyRequestId = action.meta.requestId;
         })
             .addCase(exports.fetchHourlyForecast.fulfilled, function (state, action) {
+            if (action.meta.requestId !== state.latestHourlyRequestId)
+                return; // stale
             state.isLoadingHourly = false;
-            var hours = action.payload.hours; // keep your current assignment
+            var hours = action.payload.hours;
             state.hourlyForecasts = hours;
         })
-            .addCase(exports.fetchHourlyForecast.rejected, function (state) {
+            .addCase(exports.fetchHourlyForecast.rejected, function (state, action) {
+            if (action.meta.requestId !== state.latestHourlyRequestId)
+                return; // stale
             state.isLoadingHourly = false;
         });
     },
@@ -482295,8 +482304,20 @@ var toMph = function (kph) {
     return typeof kph === "number" ? Math.round(kph * 0.621371) : undefined;
 };
 exports.toMph = toMph;
-function formatTimeOfDayFromISO(isoString) {
-    return (0, dayjs_1.default)(isoString).format("h:mm a");
+/**
+ * Format an ISO timestamp as e.g. "7:05 am" in the given IANA time zone
+ * (the forecast location's), falling back to the browser's zone.
+ */
+function formatTimeOfDayFromISO(isoString, timeZone) {
+    try {
+        return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: timeZone })
+            .format(new Date(isoString))
+            .toLowerCase();
+    }
+    catch (_a) {
+        // Unknown time zone id: fall back to the browser's zone.
+        return (0, dayjs_1.default)(isoString).format("h:mm a");
+    }
 }
 
 

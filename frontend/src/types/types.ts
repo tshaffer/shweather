@@ -5,6 +5,7 @@ export type ForecastView = 'daily' | 'hourly';
 
 export interface ForecastDaysResponse {
   days: DailyForecastDay[];
+  timeZone?: string;
 }
 
 export interface ForecastHoursResponse {

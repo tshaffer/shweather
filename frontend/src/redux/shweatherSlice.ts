@@ -5,11 +5,17 @@ import { DailyForecastDay, ForecastDaysResponse, ForecastHour, ForecastHoursResp
 interface ShWeatherState {
   forecastView?: 'daily' | 'hourly';
   dailyForecasts: DailyForecastDay[];
+  /** IANA time zone of the daily forecast's location, for sunrise/sunset. */
+  dailyTimeZone?: string;
   hourlyForecasts: ForecastHour[];
   lastLocation: ShWeatherLocation | null;
   recentLocations: ShWeatherLocation[];
   isLoadingDaily: boolean;
   isLoadingHourly: boolean;
+  // requestId of the newest fetch of each kind. Responses from older fetches
+  // are ignored, so a slow earlier request can't overwrite a newer forecast.
+  latestDailyRequestId?: string;
+  latestHourlyRequestId?: string;
 }
 
 const initialState: ShWeatherState = {
@@ -28,7 +34,7 @@ export const fetchDailyForecast = createAsyncThunk(
     const response = await axios.get('/api/v1/dailyForecast', {
       params: { location: JSON.stringify(locationCoordinates) },
     });
-    return { days: response.data.days };
+    return { days: response.data.days, timeZone: response.data.timeZone as string | undefined };
   }
 );
 
@@ -41,15 +47,6 @@ export const fetchHourlyForecast = createAsyncThunk(
     return { hours: response.data.hours };
   }
 );
-
-function isBeforeToday(displayDate: { year: number; month: number; day: number }): boolean {
-  // Build a local Date for the forecast day
-  const forecastDate = new Date(displayDate.year, displayDate.month - 1, displayDate.day);
-  // Today's local midnight
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  return forecastDate < todayStart;
-}
 
 const shweatherSlice = createSlice({
   name: 'shweather',
@@ -67,26 +64,33 @@ const shweatherSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchDailyForecast.pending, (state) => {
+      .addCase(fetchDailyForecast.pending, (state, action) => {
         state.isLoadingDaily = true;
+        state.latestDailyRequestId = action.meta.requestId;
       })
       .addCase(fetchDailyForecast.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state.latestDailyRequestId) return; // stale
         state.isLoadingDaily = false;
-        const { days } = action.payload as ForecastDaysResponse; // keep your current assignment
+        const { days, timeZone } = action.payload as ForecastDaysResponse;
         state.dailyForecasts = days;
+        state.dailyTimeZone = timeZone;
       })
-      .addCase(fetchDailyForecast.rejected, (state) => {
+      .addCase(fetchDailyForecast.rejected, (state, action) => {
+        if (action.meta.requestId !== state.latestDailyRequestId) return; // stale
         state.isLoadingDaily = false;
       })
-      .addCase(fetchHourlyForecast.pending, (state) => {
+      .addCase(fetchHourlyForecast.pending, (state, action) => {
         state.isLoadingHourly = true;
+        state.latestHourlyRequestId = action.meta.requestId;
       })
       .addCase(fetchHourlyForecast.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state.latestHourlyRequestId) return; // stale
         state.isLoadingHourly = false;
-        const { hours } = action.payload as ForecastHoursResponse; // keep your current assignment
+        const { hours } = action.payload as ForecastHoursResponse;
         state.hourlyForecasts = hours;
       })
-      .addCase(fetchHourlyForecast.rejected, (state) => {
+      .addCase(fetchHourlyForecast.rejected, (state, action) => {
+        if (action.meta.requestId !== state.latestHourlyRequestId) return; // stale
         state.isLoadingHourly = false;
       });
   },
