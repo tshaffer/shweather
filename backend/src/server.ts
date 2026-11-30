@@ -1,23 +1,28 @@
 // backend/src/server.ts
 import 'dotenv/config';
 import express, { NextFunction, Request, Response } from 'express';
-import cors from 'cors';
 import path from 'path';
 import fs from 'fs';
 import { Server } from 'http';
 import { createRoutes } from './routes';
+import { rateLimit } from './utilities';
 
 const PORT = Number(process.env.PORT || 8080);
 
 async function main() {
   const app = express();
-  app.use(cors({ origin: true, credentials: true }));
+  // Heroku's router sits in front of the app; trust it so req.ip is the client's address.
+  app.set('trust proxy', 1);
+  // No CORS: the frontend is served from this same origin, so other sites'
+  // pages can't read the API's responses.
   app.use(express.json({ limit: '1mb' }));
 
   // --- Health endpoint ---
   app.get('/healthz', (_req, res) => res.json({ ok: true }));
 
   // --- API routes ---
+  // Each forecast request costs several Weather API calls; cap them per client.
+  app.use('/api/', rateLimit({ windowMs: 15 * 60 * 1000, max: 100 }));
   createRoutes(app); // mounts under /api/v1
 
   // --- Dynamic env-config.json endpoint ---
@@ -59,7 +64,9 @@ async function main() {
     const status = Number(err?.statusCode || err?.status || 500);
     const message =
       typeof err?.message === 'string' ? err.message : 'Internal Server Error';
-    if (status >= 500) console.error('[ERROR]', err);
+    // Log only the message and stack, never the whole error object: library
+    // errors (e.g. axios) carry request config that can include secrets.
+    if (status >= 500) console.error('[ERROR]', status, err?.stack ?? message);
     res.status(status).json({ error: message });
   });
 

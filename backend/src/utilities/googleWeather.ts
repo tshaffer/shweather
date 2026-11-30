@@ -1,7 +1,5 @@
 import dotenv from 'dotenv';
 dotenv.config();
-console.log('Environment variables loaded from .env file in googleWeather.ts');
-console.log('GOOGLE_MAPS_API_KEY:', process.env.GOOGLE_MAPS_API_KEY ? '***' : 'MISSING');
 
 import axios from "axios";
 import { ForecastDay, ForecastDaysResponse, ForecastHoursResponse } from "googleInterfaces";
@@ -9,6 +7,49 @@ import { ForecastHour } from "googleInterfaces";
 
 const DAILY_FORECAST_BASE = "https://weather.googleapis.com/v1/forecast/days:lookup";
 const HOURLY_FORECAST_BASE = "https://weather.googleapis.com/v1/forecast/hours:lookup";
+
+/**
+ * The server-only key for the Weather API. It is never sent to the browser,
+ * so it can be restricted to the Weather API without a referrer restriction.
+ * GOOGLE_MAPS_API_KEY (the browser key) is only a temporary fallback.
+ */
+let warnedAboutFallback = false;
+function getWeatherApiKey(): string {
+  const key = process.env.GOOGLE_WEATHER_API_KEY;
+  if (key) return key;
+  const fallback = process.env.GOOGLE_MAPS_API_KEY;
+  if (fallback) {
+    if (!warnedAboutFallback) {
+      console.warn('[WARN] GOOGLE_WEATHER_API_KEY is not set; using the browser key GOOGLE_MAPS_API_KEY for Weather calls.');
+      warnedAboutFallback = true;
+    }
+    return fallback;
+  }
+  throw new Error("Missing GOOGLE_WEATHER_API_KEY");
+}
+
+/**
+ * GET a Weather API endpoint. The key travels in a header rather than the URL,
+ * and axios errors (whose config holds the key) are replaced with a plain error
+ * so the key can never reach a log line or an API response.
+ */
+async function weatherGet<T>(url: string, params: Record<string, string | number>): Promise<T> {
+  try {
+    const { data } = await axios.get<T>(url, {
+      params,
+      headers: { "X-Goog-Api-Key": getWeatherApiKey() },
+      timeout: 15000,
+    });
+    return data;
+  } catch (err) {
+    const upstreamStatus = axios.isAxiosError(err) ? err.response?.status : undefined;
+    const error = new Error(
+      `Weather service request failed${upstreamStatus ? ` (status ${upstreamStatus})` : ''}`
+    ) as Error & { statusCode: number };
+    error.statusCode = 502;
+    throw error;
+  }
+}
 
 /**
  * Fetch up to `days` of daily forecasts (max 10).
@@ -20,16 +61,12 @@ export async function getDayForecasts(
   days = 10,
   pageSize = 5
 ): Promise<ForecastDay[]> {
-  const apiKey = process.env.GOOGLE_MAPS_API_KEY;
-  if (!apiKey) throw new Error("Missing GOOGLE_MAPS_API_KEY");
-
   let out: ForecastDay[] = [];
   let pageToken: string | undefined;
   let timeZoneId: string | undefined;
 
   do {
     const params: Record<string, string | number> = {
-      key: apiKey,
       "location.latitude": lat,
       "location.longitude": lng,
       days,
@@ -37,7 +74,7 @@ export async function getDayForecasts(
     };
     if (pageToken) params.pageToken = pageToken;
 
-    const { data } = await axios.get<ForecastDaysResponse>(DAILY_FORECAST_BASE, { params });
+    const data = await weatherGet<ForecastDaysResponse>(DAILY_FORECAST_BASE, params);
     out = out.concat(data.forecastDays ?? []);
     timeZoneId ??= data.timeZone?.id;
     pageToken = data.nextPageToken;
@@ -71,15 +108,11 @@ export async function getHourForecasts(
   hours = 72,
   pageSize = 5
 ): Promise<ForecastHour[]> {
-  const apiKey = process.env.GOOGLE_MAPS_API_KEY;
-  if (!apiKey) throw new Error("Missing GOOGLE_MAPS_API_KEY");
-
   let out: ForecastHour[] = [];
   let pageToken: string | undefined;
 
   do {
     const params: Record<string, string | number> = {
-      key: apiKey,
       "location.latitude": lat,
       "location.longitude": lng,
       hours,
@@ -87,7 +120,7 @@ export async function getHourForecasts(
     };
     if (pageToken) params.pageToken = pageToken;
 
-    const { data } = await axios.get<ForecastHoursResponse>(HOURLY_FORECAST_BASE, { params });
+    const data = await weatherGet<ForecastHoursResponse>(HOURLY_FORECAST_BASE, params);
     out = out.concat(data.forecastHours ?? []);
     pageToken = data.nextPageToken;
   } while (pageToken && out.length < hours);
