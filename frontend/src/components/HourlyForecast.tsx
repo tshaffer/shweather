@@ -42,9 +42,10 @@ export default function HourlyForecast({
     toggle: columnWidths.toggle,
   };
 
-  const temperature = fmtTempF(hourlyForecast.temperature.degrees);
-  const precip = hourlyForecast!.precipitation!.probability!.percent;
-  const windMph = toMph(hourlyForecast!.wind!.speed!.value);
+  // Google may leave out any of these for an hour; show "—" instead of crashing.
+  const temperature = fmtTempF(hourlyForecast.temperature?.degrees);
+  const precip = hourlyForecast.precipitation?.probability?.percent;
+  const windMph = toMph(hourlyForecast.wind?.speed?.value);
   const { label, iconUrl, FallbackIcon } = conditionFromForecast(hourlyForecast);
 
   function formatTimeOfDay(timeOfDay: TimeOfDay): string {
@@ -112,7 +113,7 @@ export default function HourlyForecast({
 
       {/* Toggle */}
       <Box sx={{ width: w.toggle, minWidth: w.toggle, flexShrink: 0, display: "flex", justifyContent: "center" }}>
-        <IconButton size="small" onClick={onToggle}>
+        <IconButton size="small" onClick={onToggle} aria-label={open ? "Collapse details" : "Expand details"}>
           {open ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
         </IconButton>
       </Box>

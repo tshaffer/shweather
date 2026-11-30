@@ -481130,18 +481130,77 @@ function DailyForecastDetails(_a) {
     };
     var relativeHumidity = ((_b = dailyForecastDay.daytimeForecast) === null || _b === void 0 ? void 0 : _b.relativeHumidity) !== undefined
         ? (0, types_1.fmtPct)(dailyForecastDay.daytimeForecast.relativeHumidity)
-        : '';
+        : '—';
     var uvIndex = ((_c = dailyForecastDay.daytimeForecast) === null || _c === void 0 ? void 0 : _c.uvIndex) !== undefined
         ? "".concat(dailyForecastDay.daytimeForecast.uvIndex, " of 11")
-        : '';
+        : '—';
     var sunrise = ((_d = dailyForecastDay.sunEvents) === null || _d === void 0 ? void 0 : _d.sunriseTime) !== undefined
         ? "".concat((0, utilities_1.formatTimeOfDayFromISO)(dailyForecastDay.sunEvents.sunriseTime))
-        : '';
+        : '—';
     var sunset = ((_e = dailyForecastDay.sunEvents) === null || _e === void 0 ? void 0 : _e.sunsetTime) !== undefined
         ? "".concat((0, utilities_1.formatTimeOfDayFromISO)(dailyForecastDay.sunEvents.sunsetTime))
-        : '';
+        : '—';
     return ((0, jsx_runtime_1.jsxs)(material_2.Stack, { direction: "row", alignItems: "center", spacing: 1, sx: { flexWrap: "nowrap", ml: 1, whiteSpace: "nowrap" }, children: [(0, jsx_runtime_1.jsxs)(material_2.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.humidity, flexShrink: 0 }, children: [(0, jsx_runtime_1.jsx)(Opacity_1.default, { fontSize: "small" }), (0, jsx_runtime_1.jsxs)(material_2.Typography, { variant: "body2", children: ["Humidity ", relativeHumidity] })] }), (0, jsx_runtime_1.jsxs)(material_2.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.uvIndex, flexShrink: 0 }, children: [(0, jsx_runtime_1.jsx)(WbSunny_1.default, { fontSize: "small" }), (0, jsx_runtime_1.jsxs)(material_2.Typography, { variant: "body2", children: ["UV Index ", uvIndex] })] }), (0, jsx_runtime_1.jsxs)(material_2.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.sunrise, flexShrink: 0 }, children: [(0, jsx_runtime_1.jsx)(exports.SunriseIcon, {}), (0, jsx_runtime_1.jsxs)(material_2.Typography, { variant: "body2", children: ["Sunrise ", sunrise] })] }), (0, jsx_runtime_1.jsxs)(material_2.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.sunset, flexShrink: 0 }, children: [(0, jsx_runtime_1.jsx)(exports.SunsetIcon, {}), (0, jsx_runtime_1.jsxs)(material_2.Typography, { variant: "body2", children: ["Sunset ", sunset] })] })] }));
 }
+
+
+/***/ }),
+
+/***/ "./src/components/ErrorBoundary.tsx":
+/*!******************************************!*\
+  !*** ./src/components/ErrorBoundary.tsx ***!
+  \******************************************/
+/***/ (function(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+var __extends = (this && this.__extends) || (function () {
+    var extendStatics = function (d, b) {
+        extendStatics = Object.setPrototypeOf ||
+            ({ __proto__: [] } instanceof Array && function (d, b) { d.__proto__ = b; }) ||
+            function (d, b) { for (var p in b) if (Object.prototype.hasOwnProperty.call(b, p)) d[p] = b[p]; };
+        return extendStatics(d, b);
+    };
+    return function (d, b) {
+        if (typeof b !== "function" && b !== null)
+            throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+        extendStatics(d, b);
+        function __() { this.constructor = d; }
+        d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+    };
+})();
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+var jsx_runtime_1 = __webpack_require__(/*! react/jsx-runtime */ "./node_modules/react/jsx-runtime.js");
+var react_1 = __importDefault(__webpack_require__(/*! react */ "./node_modules/react/index.js"));
+var material_1 = __webpack_require__(/*! @mui/material */ "./node_modules/@mui/material/index.js");
+/**
+ * Catches errors thrown while rendering, so one bad piece of forecast data
+ * shows a message and a way out instead of a blank white page.
+ */
+var ErrorBoundary = /** @class */ (function (_super) {
+    __extends(ErrorBoundary, _super);
+    function ErrorBoundary() {
+        var _this = _super !== null && _super.apply(this, arguments) || this;
+        _this.state = { error: null };
+        return _this;
+    }
+    ErrorBoundary.getDerivedStateFromError = function (error) {
+        return { error: error };
+    };
+    ErrorBoundary.prototype.componentDidCatch = function (error, info) {
+        console.error('Shweather render error:', error, info.componentStack);
+    };
+    ErrorBoundary.prototype.render = function () {
+        if (!this.state.error)
+            return this.props.children;
+        return ((0, jsx_runtime_1.jsxs)(material_1.Box, { sx: { p: 4, maxWidth: 560 }, children: [(0, jsx_runtime_1.jsx)(material_1.Typography, { variant: "h6", gutterBottom: true, children: "Something went wrong showing the forecast." }), (0, jsx_runtime_1.jsx)(material_1.Typography, { variant: "body2", color: "text.secondary", sx: { mb: 2 }, children: this.state.error.message }), (0, jsx_runtime_1.jsx)(material_1.Button, { variant: "contained", onClick: function () { return window.location.reload(); }, children: "Reload" })] }));
+    };
+    return ErrorBoundary;
+}(react_1.default.Component));
+exports["default"] = ErrorBoundary;
 
 
 /***/ }),
@@ -481356,6 +481415,7 @@ function conditionFromForecast(hourlyForecast) {
     return { label: label, iconUrl: iconUrl, FallbackIcon: icons_material_1.WbSunny };
 }
 function HourlyForecast(_a) {
+    var _b, _c, _d, _e, _f;
     var hourlyForecast = _a.hourlyForecast, columnWidths = _a.columnWidths, open = _a.open, onToggle = _a.onToggle;
     var w = {
         timeOfDay: columnWidths.timeOfDay,
@@ -481365,17 +481425,18 @@ function HourlyForecast(_a) {
         wind: columnWidths.wind,
         toggle: columnWidths.toggle,
     };
-    var temperature = (0, utilities_1.fmtTempF)(hourlyForecast.temperature.degrees);
-    var precip = hourlyForecast.precipitation.probability.percent;
-    var windMph = (0, utilities_1.toMph)(hourlyForecast.wind.speed.value);
-    var _b = conditionFromForecast(hourlyForecast), label = _b.label, iconUrl = _b.iconUrl, FallbackIcon = _b.FallbackIcon;
+    // Google may leave out any of these for an hour; show "—" instead of crashing.
+    var temperature = (0, utilities_1.fmtTempF)((_b = hourlyForecast.temperature) === null || _b === void 0 ? void 0 : _b.degrees);
+    var precip = (_d = (_c = hourlyForecast.precipitation) === null || _c === void 0 ? void 0 : _c.probability) === null || _d === void 0 ? void 0 : _d.percent;
+    var windMph = (0, utilities_1.toMph)((_f = (_e = hourlyForecast.wind) === null || _e === void 0 ? void 0 : _e.speed) === null || _f === void 0 ? void 0 : _f.value);
+    var _g = conditionFromForecast(hourlyForecast), label = _g.label, iconUrl = _g.iconUrl, FallbackIcon = _g.FallbackIcon;
     function formatTimeOfDay(timeOfDay) {
         var date = new Date(timeOfDay.year, timeOfDay.month - 1, // JS months are 0-based
         timeOfDay.day, timeOfDay.hours, timeOfDay.minutes, timeOfDay.seconds);
         // `h:mm A` → 12-hour format and AM/PM
         return (0, dayjs_1.default)(date).format("h A");
     }
-    return ((0, jsx_runtime_1.jsxs)(material_1.Stack, { direction: "row", alignItems: "center", spacing: 1, sx: { flexWrap: "nowrap", ml: 1, whiteSpace: "nowrap" }, children: [(0, jsx_runtime_1.jsx)(material_1.Typography, { sx: { width: w.timeOfDay, minWidth: w.timeOfDay, lineHeight: 1.2, flexShrink: 0, whiteSpace: "nowrap" }, color: "text.secondary", children: formatTimeOfDay(hourlyForecast.displayDateTime) }), (0, jsx_runtime_1.jsx)(material_1.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.temp, minWidth: w.temp, flexShrink: 0 }, children: (0, jsx_runtime_1.jsx)(material_1.Typography, { variant: "body2", fontWeight: 700, children: temperature }) }), (0, jsx_runtime_1.jsxs)(material_1.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.condition, minWidth: w.condition, flexShrink: 0, overflow: "hidden" }, children: [iconUrl ? ((0, jsx_runtime_1.jsx)(material_1.Box, { component: "img", src: iconUrl, alt: label, sx: { width: 20, height: 20, display: "block", flexShrink: 0 } })) : ((0, jsx_runtime_1.jsx)(FallbackIcon, { fontSize: "small" })), (0, jsx_runtime_1.jsx)(material_1.Typography, { variant: "body2", noWrap: true, title: label, children: label })] }), (0, jsx_runtime_1.jsxs)(material_1.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.precip, minWidth: w.precip, flexShrink: 0 }, children: [(0, jsx_runtime_1.jsx)(WaterDropOutlined_1.default, { fontSize: "small" }), (0, jsx_runtime_1.jsx)(material_1.Typography, { variant: "body2", children: (0, utilities_1.fmtPct)(precip) })] }), (0, jsx_runtime_1.jsxs)(material_1.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.wind, minWidth: w.wind, flexShrink: 0 }, children: [(0, jsx_runtime_1.jsx)(Air_1.default, { fontSize: "small" }), (0, jsx_runtime_1.jsx)(material_1.Typography, { variant: "body2", children: typeof windMph === "number" ? "".concat(windMph, " mph") : "—" })] }), (0, jsx_runtime_1.jsx)(material_1.Box, { sx: { width: w.toggle, minWidth: w.toggle, flexShrink: 0, display: "flex", justifyContent: "center" }, children: (0, jsx_runtime_1.jsx)(material_1.IconButton, { size: "small", onClick: onToggle, children: open ? (0, jsx_runtime_1.jsx)(KeyboardArrowUp_1.default, {}) : (0, jsx_runtime_1.jsx)(KeyboardArrowDown_1.default, {}) }) })] }));
+    return ((0, jsx_runtime_1.jsxs)(material_1.Stack, { direction: "row", alignItems: "center", spacing: 1, sx: { flexWrap: "nowrap", ml: 1, whiteSpace: "nowrap" }, children: [(0, jsx_runtime_1.jsx)(material_1.Typography, { sx: { width: w.timeOfDay, minWidth: w.timeOfDay, lineHeight: 1.2, flexShrink: 0, whiteSpace: "nowrap" }, color: "text.secondary", children: formatTimeOfDay(hourlyForecast.displayDateTime) }), (0, jsx_runtime_1.jsx)(material_1.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.temp, minWidth: w.temp, flexShrink: 0 }, children: (0, jsx_runtime_1.jsx)(material_1.Typography, { variant: "body2", fontWeight: 700, children: temperature }) }), (0, jsx_runtime_1.jsxs)(material_1.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.condition, minWidth: w.condition, flexShrink: 0, overflow: "hidden" }, children: [iconUrl ? ((0, jsx_runtime_1.jsx)(material_1.Box, { component: "img", src: iconUrl, alt: label, sx: { width: 20, height: 20, display: "block", flexShrink: 0 } })) : ((0, jsx_runtime_1.jsx)(FallbackIcon, { fontSize: "small" })), (0, jsx_runtime_1.jsx)(material_1.Typography, { variant: "body2", noWrap: true, title: label, children: label })] }), (0, jsx_runtime_1.jsxs)(material_1.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.precip, minWidth: w.precip, flexShrink: 0 }, children: [(0, jsx_runtime_1.jsx)(WaterDropOutlined_1.default, { fontSize: "small" }), (0, jsx_runtime_1.jsx)(material_1.Typography, { variant: "body2", children: (0, utilities_1.fmtPct)(precip) })] }), (0, jsx_runtime_1.jsxs)(material_1.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.wind, minWidth: w.wind, flexShrink: 0 }, children: [(0, jsx_runtime_1.jsx)(Air_1.default, { fontSize: "small" }), (0, jsx_runtime_1.jsx)(material_1.Typography, { variant: "body2", children: typeof windMph === "number" ? "".concat(windMph, " mph") : "—" })] }), (0, jsx_runtime_1.jsx)(material_1.Box, { sx: { width: w.toggle, minWidth: w.toggle, flexShrink: 0, display: "flex", justifyContent: "center" }, children: (0, jsx_runtime_1.jsx)(material_1.IconButton, { size: "small", onClick: onToggle, "aria-label": open ? "Collapse details" : "Expand details", children: open ? (0, jsx_runtime_1.jsx)(KeyboardArrowUp_1.default, {}) : (0, jsx_runtime_1.jsx)(KeyboardArrowDown_1.default, {}) }) })] }));
 }
 
 
@@ -481407,7 +481468,7 @@ function HourlyForecastDetails(_a) {
     };
     var relativeHumidity = hourlyForecast.relativeHumidity;
     var uvIndex = hourlyForecast.uvIndex;
-    return ((0, jsx_runtime_1.jsxs)(material_1.Stack, { direction: "row", alignItems: "center", spacing: 1, sx: { flexWrap: "nowrap", ml: 1, whiteSpace: "nowrap" }, children: [(0, jsx_runtime_1.jsxs)(material_1.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.humidity, flexShrink: 0 }, children: [(0, jsx_runtime_1.jsx)(Opacity_1.default, { fontSize: "small" }), (0, jsx_runtime_1.jsxs)(material_1.Typography, { variant: "body2", children: ["Humidity ", (0, types_1.fmtPct)(relativeHumidity)] })] }), (0, jsx_runtime_1.jsxs)(material_1.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.uvIndex, flexShrink: 0 }, children: [(0, jsx_runtime_1.jsx)(WbSunny_1.default, { fontSize: "small" }), (0, jsx_runtime_1.jsxs)(material_1.Typography, { variant: "body2", children: ["UV Index ", uvIndex, " of 11"] })] })] }));
+    return ((0, jsx_runtime_1.jsxs)(material_1.Stack, { direction: "row", alignItems: "center", spacing: 1, sx: { flexWrap: "nowrap", ml: 1, whiteSpace: "nowrap" }, children: [(0, jsx_runtime_1.jsxs)(material_1.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.humidity, flexShrink: 0 }, children: [(0, jsx_runtime_1.jsx)(Opacity_1.default, { fontSize: "small" }), (0, jsx_runtime_1.jsxs)(material_1.Typography, { variant: "body2", children: ["Humidity ", (0, types_1.fmtPct)(relativeHumidity)] })] }), (0, jsx_runtime_1.jsxs)(material_1.Stack, { direction: "row", alignItems: "center", spacing: 0.5, sx: { width: w.uvIndex, flexShrink: 0 }, children: [(0, jsx_runtime_1.jsx)(WbSunny_1.default, { fontSize: "small" }), (0, jsx_runtime_1.jsxs)(material_1.Typography, { variant: "body2", children: ["UV Index ", typeof uvIndex === 'number' ? "".concat(uvIndex, " of 11") : '—'] })] })] }));
 }
 
 
@@ -481657,12 +481718,13 @@ var react_redux_1 = __webpack_require__(/*! react-redux */ "./node_modules/react
 var react_router_dom_1 = __webpack_require__(/*! react-router-dom */ "./node_modules/react-router-dom/dist/index.js");
 var ShweatherPage_1 = __importDefault(__webpack_require__(/*! ./components/ShweatherPage */ "./src/components/ShweatherPage.tsx"));
 var GoogleMapsProvider_1 = __importDefault(__webpack_require__(/*! ./components/GoogleMapsProvider */ "./src/components/GoogleMapsProvider.tsx"));
+var ErrorBoundary_1 = __importDefault(__webpack_require__(/*! ./components/ErrorBoundary */ "./src/components/ErrorBoundary.tsx"));
 var utilities_1 = __webpack_require__(/*! ./utilities */ "./src/utilities/index.ts");
 var store_1 = __webpack_require__(/*! ./redux/store */ "./src/redux/store.ts");
 window.React = react_1.default;
 (0, utilities_1.initializeDiagnostics)();
 (0, utilities_1.loadEnvConfig)().then(function () {
-    (0, client_1.createRoot)(document.getElementById('content')).render((0, jsx_runtime_1.jsx)(react_1.StrictMode, { children: (0, jsx_runtime_1.jsx)(react_redux_1.Provider, { store: store_1.store, children: (0, jsx_runtime_1.jsx)(react_router_dom_1.BrowserRouter, { children: (0, jsx_runtime_1.jsx)(GoogleMapsProvider_1.default, { children: (0, jsx_runtime_1.jsx)(ShweatherPage_1.default, {}) }) }) }) }));
+    (0, client_1.createRoot)(document.getElementById('content')).render((0, jsx_runtime_1.jsx)(react_1.StrictMode, { children: (0, jsx_runtime_1.jsx)(ErrorBoundary_1.default, { children: (0, jsx_runtime_1.jsx)(react_redux_1.Provider, { store: store_1.store, children: (0, jsx_runtime_1.jsx)(react_router_dom_1.BrowserRouter, { children: (0, jsx_runtime_1.jsx)(GoogleMapsProvider_1.default, { children: (0, jsx_runtime_1.jsx)(ShweatherPage_1.default, {}) }) }) }) }) }));
 });
 
 

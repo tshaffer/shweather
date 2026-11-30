@@ -29,7 +29,7 @@ export default function HourlyForecastDetails({
 
       <Stack direction="row" alignItems="center" spacing={0.5} sx={{ width: w.uvIndex, flexShrink: 0 }}>
         <WbSunnyIcon fontSize="small" />
-        <Typography variant="body2">UV Index {uvIndex} of 11</Typography>
+        <Typography variant="body2">UV Index {typeof uvIndex === 'number' ? `${uvIndex} of 11` : '—'}</Typography>
       </Stack>
 
     </Stack>

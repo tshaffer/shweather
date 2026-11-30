@@ -87,19 +87,19 @@ export default function DailyForecastDetails({
 
   const relativeHumidity: string = dailyForecastDay.daytimeForecast?.relativeHumidity !== undefined
     ? fmtPct(dailyForecastDay.daytimeForecast.relativeHumidity)
-    : '';
+    : '—';
 
   const uvIndex: string = dailyForecastDay.daytimeForecast?.uvIndex !== undefined
     ? `${dailyForecastDay.daytimeForecast.uvIndex} of 11`
-    : '';
+    : '—';
 
   const sunrise: string = dailyForecastDay.sunEvents?.sunriseTime !== undefined
     ? `${formatTimeOfDayFromISO(dailyForecastDay.sunEvents.sunriseTime)}`
-    : '';
+    : '—';
 
   const sunset: string = dailyForecastDay.sunEvents?.sunsetTime !== undefined
     ? `${formatTimeOfDayFromISO(dailyForecastDay.sunEvents.sunsetTime)}`
-    : '';
+    : '—';
 
   return (
     <Stack direction="row" alignItems="center" spacing={1} sx={{ flexWrap: "nowrap", ml: 1, whiteSpace: "nowrap" }}>
