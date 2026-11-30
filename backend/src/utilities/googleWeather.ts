@@ -25,6 +25,7 @@ export async function getDayForecasts(
 
   let out: ForecastDay[] = [];
   let pageToken: string | undefined;
+  let timeZoneId: string | undefined;
 
   do {
     const params: Record<string, string | number> = {
@@ -38,10 +39,30 @@ export async function getDayForecasts(
 
     const { data } = await axios.get<ForecastDaysResponse>(DAILY_FORECAST_BASE, { params });
     out = out.concat(data.forecastDays ?? []);
+    timeZoneId ??= data.timeZone?.id;
     pageToken = data.nextPageToken;
   } while (pageToken && out.length < days);
 
-  return out.slice(0, days);
+  // Google's forecast "day" runs 7 AM to 7 AM local time, so before 7 AM the
+  // first entry is yesterday. Drop any day that is already over at the location.
+  const today = todayAt(timeZoneId);
+  return out.filter((d) => dateKey(d.displayDate) >= today).slice(0, days);
+}
+
+// "YYYY-MM-DD" for a forecast displayDate, so dates compare as strings.
+function dateKey(d: { year: number; month: number; day: number }): string {
+  return `${d.year}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}`;
+}
+
+// Today's date as "YYYY-MM-DD" in the given IANA time zone (server's zone if unknown).
+function todayAt(timeZoneId?: string): string {
+  // en-CA formats dates as YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: timeZoneId,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
 }
 
 export async function getHourForecasts(
