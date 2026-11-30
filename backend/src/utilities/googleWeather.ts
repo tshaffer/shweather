@@ -1,6 +1,3 @@
-import dotenv from 'dotenv';
-dotenv.config();
-
 import axios from "axios";
 import { ForecastDay, ForecastDaysResponse, ForecastHoursResponse } from "googleInterfaces";
 import { ForecastHour } from "googleInterfaces";

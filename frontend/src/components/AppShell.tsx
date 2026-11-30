@@ -4,7 +4,6 @@ import React, { JSX, useEffect, useState } from 'react';
 import { AppBar, Box, CssBaseline, IconButton, Paper, Tab, Tabs, Toolbar, Typography } from '@mui/material';
 import SettingsIcon from '@mui/icons-material/Settings';
 import LocationAutocomplete from './LocationAutocomplete';
-import GoogleMapsProvider from './GoogleMapsProvider';
 import { ForecastView, ShWeatherLocation } from '../types/types';
 import { AppDispatch, fetchDailyForecast, fetchHourlyForecast, selectForecastView, selectLastLocation, setForecastView, setLastLocation, setRecentLocations } from '../redux';
 import { useDispatch, useSelector } from 'react-redux';
@@ -137,8 +136,9 @@ const AppShell: React.FC = () => {
 
   };
 
+  // GoogleMapsProvider wraps the whole app in index.tsx.
   return (
-    <GoogleMapsProvider>
+    <>
       <Box sx={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
         <CssBaseline />
         <AppBar
@@ -159,7 +159,7 @@ const AppShell: React.FC = () => {
         </Box>
 
       </Box>
-    </GoogleMapsProvider>
+    </>
   );
 };
 

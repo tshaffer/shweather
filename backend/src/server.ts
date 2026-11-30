@@ -1,8 +1,12 @@
 // backend/src/server.ts
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import path from 'path';
+// Load backend/.env whether the server is started from backend/ or the repo
+// root (src/ and dist/ are both one level below backend/). On Heroku there's
+// no .env file and config vars are used instead.
+dotenv.config({ path: path.join(__dirname, '../.env') });
 import express, { NextFunction, Request, Response } from 'express';
 import compression from 'compression';
-import path from 'path';
 import fs from 'fs';
 import { Server } from 'http';
 import { createRoutes } from './routes';
